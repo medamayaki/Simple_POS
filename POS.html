@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>小店流水帳系統 (大字體強化版)</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; margin: 20px; background: #f0f2f5; color: #333; }
+        .container { display: flex; gap: 20px; max-width: 1400px; margin: 0 auto; align-items: flex-start; }
+        .box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); flex: 1; min-height: 600px; }
+        h1 { text-align: center; color: #2c3e50; margin-bottom: 5px; }
+        h2 { border-left: 5px solid #3498db; padding-left: 10px; margin-top: 0; font-size: 1.4rem; }
+        
+        /* 檔案上傳區 */
+        .upload-section { display: flex; justify-content: center; gap: 20px; margin-bottom: 20px; background: #fff; padding: 15px; border-radius: 10px; }
+        .upload-item { border: 1px dashed #ccc; padding: 10px; border-radius: 5px; font-size: 16px; }
+
+        /* 左側產品清單：字體增大到 20px */
+        .product-item { 
+            border: 1px solid #eee; padding: 20px; margin: 8px 0; 
+            cursor: pointer; display: flex; justify-content: space-between; 
+            align-items: center; border-radius: 8px; background: #fff;
+            font-size: 20px; /* 增大字體 */
+        }
+        .product-item:hover { background: #eef7ff; border-color: #3498db; }
+        .product-item small { font-size: 16px; color: #e67e22; }
+
+        /* 中間手動輸入區：字體與輸入框增大 */
+        .manual-box { flex: 0.8; background: #fff; border-top: 5px solid #e67e22; }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 20px; }
+        .input-group input { 
+            width: 100%; padding: 18px; border: 2px solid #ccc; 
+            border-radius: 8px; box-sizing: border-box; 
+            font-size: 20px; /* 輸入內容字體 20px */
+            height: 50px; 
+        }
+        .btn-add { width: 100%; padding: 15px; background: #e67e22; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 20px; }
+        .btn-add:hover { background: #d35400; }
+
+        /* 右側紀錄表 */
+        .record-list { width: 100%; border-collapse: collapse; }
+        .record-list th, .record-list td { border-bottom: 1px solid #eee; padding: 12px; text-align: left; font-size: 18px; }
+        .income { color: #27ae60; font-weight: bold; }
+        .expense { color: #e74c3c; font-weight: bold; }
+        
+        .btn-group { margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
+        button.action { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; color: white; }
+        .btn-export { background: #3498db; }
+        .btn-clear { background: #95a5a6; }
+    </style>
+</head>
+<body>
+
+<h1>🏪 小店每日流水帳系統</h1>
+
+<div class="upload-section">
+    <div class="upload-item"><strong>1. 載入產品 (product.txt)</strong><br><input type="file" id="productFile" accept=".txt"></div>
+    <div class="upload-item"><strong>2. 載入金額 (price.txt)</strong><br><input type="file" id="priceFile" accept=".txt"></div>
+</div>
+
+<div class="container">
+    <div class="box">
+        <h2>快速點選區</h2>
+        <div id="productList" style="max-height: 500px; overflow-y: auto;">等待載入...</div>
+    </div>
+
+    <div class="box manual-box">
+        <h2>手動/選單輸入</h2>
+        
+        <div class="input-group">
+            <label>項目名稱</label>
+            <input type="text" id="manualName" list="productOptions" placeholder="點擊選取或輸入..." oninput="autoFillPrice()">
+            <datalist id="productOptions"></datalist>
+        </div>
+
+        <div class="input-group">
+            <label>金額 (支出請用負數)</label>
+            <input type="text" id="manualPrice" list="priceOptions" placeholder="點擊選取或輸入...">
+            <datalist id="priceOptions"></datalist>
+        </div>
+
+        <button class="btn-add" onclick="handleManualAdd()">➕ 加入帳目 (Enter)</button>
+        
+        <div style="margin-top: 25px; color: #7f8c8d; font-size: 16px; line-height: 1.6; background: #f9f9f9; padding: 15px; border-radius: 8px;">
+            💡 <strong>字體優化說明：</strong><br>
+            - 產品點選與輸入框皆已設為 20px。<br>
+            - 明細表字體設為 18px 以維持閱讀感。<br>
+            - 支援鍵盤快速操作。
+        </div>
+    </div>
+
+    <div class="box">
+        <h2>今日明細</h2>
+        <div style="max-height: 400px; overflow-y: auto;">
+            <table class="record-list" id="recordTable">
+                <thead><tr><th>時間</th><th>項目</th><th>金額</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <hr>
+        <h3 style="font-size: 24px;">今日總計: <span id="dailyTotal">0</span> 元</h3>
+        <div class="btn-group">
+            <button class="action btn-export" onclick="exportData('daily')">💾 匯出今日</button>
+            <button class="action btn-export" onclick="exportData('monthly')">📊 匯出月結</button>
+            <button class="action btn-clear" onclick="clearRecords()">🗑️ 清空</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let records = JSON.parse(localStorage.getItem('shop_records')) || [];
+    let products = JSON.parse(localStorage.getItem('shop_products')) || [];
+    let presetPrices = JSON.parse(localStorage.getItem('shop_preset_prices')) || [];
+
+    window.onload = function() {
+        renderProductList();
+        updateDataLists();
+        updateTable();
+    };
+
+    // 監聽 Enter 鍵，方便快速輸入
+    document.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            if (document.activeElement.id === 'manualName' || document.activeElement.id === 'manualPrice') {
+                handleManualAdd();
+            }
+        }
+    });
+
+    // 讀取檔案邏輯 (維持不變，僅更新介面)
+    document.getElementById('productFile').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const lines = event.target.result.split('\n');
+            products = [];
+            lines.forEach(line => {
+                const parts = line.split(',');
+                if(parts.length >= 2) {
+                    products.push({ name: parts[0].trim(), price: parts[1].trim() });
+                }
+            });
+            localStorage.setItem('shop_products', JSON.stringify(products));
+            renderProductList();
+            updateDataLists();
+        };
+        reader.readAsText(file);
+    });
+
+    document.getElementById('priceFile').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const lines = event.target.result.split('\n');
+            presetPrices = lines.map(l => l.trim()).filter(l => l !== "");
+            localStorage.setItem('shop_preset_prices', JSON.stringify(presetPrices));
+            updateDataLists();
+        };
+        reader.readAsText(file);
+    });
+
+    function updateDataLists() {
+        const pList = document.getElementById('productOptions');
+        pList.innerHTML = '';
+        products.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.name;
+            pList.appendChild(opt);
+        });
+
+        const prList = document.getElementById('priceOptions');
+        prList.innerHTML = '';
+        presetPrices.forEach(val => {
+            const opt = document.createElement('option');
+            opt.value = val;
+            prList.appendChild(opt);
+        });
+    }
+
+    function autoFillPrice() {
+        const name = document.getElementById('manualName').value;
+        const matched = products.find(p => p.name === name);
+        if (matched) {
+            document.getElementById('manualPrice').value = matched.price;
+        }
+    }
+
+    function handleManualAdd() {
+        const nameInput = document.getElementById('manualName');
+        const priceInput = document.getElementById('manualPrice');
+        const price = parseFloat(priceInput.value);
+
+        if (!nameInput.value.trim() || isNaN(price)) {
+            alert("請填寫名稱與正確金額！");
+            return;
+        }
+
+        addRecord(nameInput.value.trim(), price);
+        nameInput.value = '';
+        priceInput.value = '';
+        nameInput.focus(); // 輸入完自動跳回名稱欄位
+    }
+
+    function renderProductList() {
+        const listDiv = document.getElementById('productList');
+        listDiv.innerHTML = products.length ? '' : '尚未載入...';
+        products.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'product-item';
+            div.innerHTML = `<div><strong>${item.name}</strong></div><div><small>$${item.price}</small></div>`;
+            div.onclick = () => addRecord(item.name, parseFloat(item.price));
+            listDiv.appendChild(div);
+        });
+    }
+
+    function addRecord(name, amount) {
+        const now = new Date();
+        const timeStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+        records.push({ time: timeStr, name: name, amount: amount, date: now.toISOString().split('T')[0] });
+        localStorage.setItem('shop_records', JSON.stringify(records));
+        updateTable();
+    }
+
+    function updateTable() {
+        const tbody = document.querySelector('#recordTable tbody');
+        tbody.innerHTML = '';
+        let total = 0;
+        records.forEach(r => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${r.time}</td><td>${r.name}</td><td class="${r.amount >= 0 ? 'income' : 'expense'}">${r.amount}</td>`;
+            tbody.appendChild(tr);
+            total += r.amount;
+        });
+        const totalEl = document.getElementById('dailyTotal');
+        totalEl.innerText = total;
+        totalEl.className = total >= 0 ? 'income' : 'expense';
+    }
+
+    function clearRecords() {
+        if(confirm("確定清空今日紀錄？")) {
+            records = [];
+            localStorage.removeItem('shop_records');
+            updateTable();
+        }
+    }
+
+    function exportData(type) {
+        if (!records.length) return alert('無紀錄');
+        const now = new Date();
+        const dateStr = now.toISOString().split('T')[0];
+        let content = `${type === 'daily' ? '今日結算' : '月結摘要'} ${dateStr}\n------------------\n`;
+        records.forEach(r => content += `${r.time} | ${r.name} | $${r.amount}\n`);
+        content += `\n總計: $${document.getElementById('dailyTotal').innerText}`;
+        const blob = new Blob([content], { type: 'text/plain' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `${type}_${dateStr}.txt`;
+        link.click();
+    }
+</script>
+
+</body>
+</html>
